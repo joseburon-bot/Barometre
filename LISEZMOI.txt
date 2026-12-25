@@ -1,0 +1,4 @@
+index.html inclus : version sans les couleurs ni la copie de secours. Pour garder la votre, remplacez-le.
+1. Envoyer tous les fichiers a la racine du depot.
+2. Ouvrir apk.yml sur GitHub, crayon, remplacer le nom par .github/workflows/apk.yml puis Commit.
+3. Onglet Actions > APK > Run workflow.

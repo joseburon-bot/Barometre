@@ -1,0 +1,11 @@
+{
+  "name": "barometre-azzura",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capgo/capacitor-barometer": "^8.0.0"
+  },
+  "devDependencies": { "@capacitor/cli": "^8.0.0" }
+}

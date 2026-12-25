@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b1a2b">
+<title>Baromètre à bord</title>
+<style>
+:root{--bg:#0b1a2b;--card:#13283f;--nav:#0f2236;--txt:#e8f1fa;--mut:#8fa6bd;--ok:#3ecf8e;--up:#4aa8ff;--warn:#ffb020;--gale:#ff7a1a;--storm:#ff3b3b;--accent:#3ecf8e;--azura:#4aa8ff;--border:#ffffff1a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{display:flex;justify-content:center}
+body.night{--bg:#120000;--card:#220606;--nav:#190404;--txt:#ff6b6b;--mut:#a54545;--ok:#c44545;--up:#d9534f;--warn:#e06040;--gale:#f04030;--storm:#ff2020;--accent:#ff6b6b;--azura:#ff6b6b;--border:#ff6b6b33}
+body[data-level="0"]{--accent:var(--ok)}body[data-level="-1"]{--accent:var(--up)}body[data-level="1"]{--accent:var(--warn)}
+body[data-level="2"]{--accent:var(--warn)}body[data-level="3"]{--accent:var(--gale)}body[data-level="4"]{--accent:var(--storm)}
+.shell{width:100%;max-width:480px;height:100dvh;display:flex;flex-direction:column;position:relative;overflow:hidden}
+header{flex:0 0 auto;background:var(--bg);display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:1px solid var(--border);z-index:20}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.title-grp h1{font-size:17px;margin:0;font-weight:700;display:flex;align-items:center;gap:6px}
+.by{font-size:11px;color:var(--mut);margin-top:2px}
+.by i{color:var(--azura);font-style:italic;font-weight:600}
+.hdr-right{display:flex;align-items:center;gap:6px}
+.pill-btn{background:var(--card);color:var(--txt);border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:13px;cursor:pointer;font-weight:600}
+.pill-btn.danger{background:#5a1f24;color:#ffd6d9;border-color:#ff5a6655}
+.pill-btn.ok{background:var(--ok);color:#0b1a2b;border-color:transparent}
+body.night .pill-btn.ok{color:#120000}
+main{flex:1 1 auto;overflow-y:auto;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.view{display:none;flex-direction:column;gap:12px}
+.view.active{display:flex}
+.banner{display:none;border-radius:14px;padding:12px 14px;background:var(--accent);color:#0b1a2b;font-weight:700;font-size:15px}
+body.night .banner{color:#120000}
+.banner.show{display:block;animation:pulse 1s infinite}
+.banner small{display:block;font-weight:500;margin-top:3px;font-size:13px}
+.banner button{margin-top:8px;background:#0b1a2b;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer}
+@keyframes pulse{50%{opacity:.75}}
+.card{background:var(--card);border-radius:16px;padding:14px;border:1px solid var(--border)}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.4px;display:flex;justify-content:space-between;align-items:center}
+.hero{text-align:center;border:2px solid var(--accent);padding:16px 14px}
+.press{font-size:52px;font-weight:700;line-height:1}
+.press span{font-size:19px;color:var(--mut);font-weight:400}
+.trendrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
+.arrow{font-size:48px;color:var(--accent);transition:transform .6s;display:inline-block;line-height:1}
+.label{font-size:20px;font-weight:700;color:var(--accent)}
+.delta{color:var(--mut);font-size:14px;margin-top:2px}
+.note{color:var(--mut);font-size:12px;margin-top:6px;line-height:1.35}
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:var(--bg);color:var(--txt);border:1px solid var(--border);margin-left:6px;vertical-align:middle}
+.badge.rec{color:var(--ok);border-color:var(--ok)}
+.badge.stop{color:var(--warn);border-color:var(--warn)}
+.badge.arch{color:var(--up);border-color:var(--up)}
+.view-banner{display:none;background:#1d3b5c;border:1px solid var(--up);color:var(--txt);border-radius:12px;padding:10px 12px;font-size:13px;align-items:center;justify-content:space-between;gap:8px}
+.view-banner.show{display:flex}
+body.night .view-banner{background:#330b0b;border-color:var(--accent)}
+.chips{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap}
+.chip{flex:1;min-width:40px;background:var(--bg);color:var(--mut);border:0;border-radius:9px;padding:7px 3px;font-size:12px;cursor:pointer}
+.chip.on{color:var(--txt);outline:2px solid var(--accent);font-weight:600}
+canvas{width:100%;display:block;touch-action:none}
+#cvMini{height:120px}
+#cvFull{height:290px}
+.row{display:flex;gap:8px;align-items:center}
+input[type=number],input[type=text],select{background:var(--bg);color:var(--txt);border:1px solid var(--mut);border-radius:11px;padding:10px 12px;font-size:16px;min-width:0}
+input[type=number]{flex:1}
+input[type=text]{width:100%}
+.btn{background:var(--accent);color:#0b1a2b;border:0;border-radius:11px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer}
+body.night .btn{color:#120000}
+.btn.sec{background:var(--bg);color:var(--txt);font-weight:500;border:1px solid var(--border)}
+.btn.danger{background:#5a1f24;color:#ffd6d9;border:1px solid #ff5a6655}
+.btn.sm{padding:7px 10px;font-size:12px;border-radius:9px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.sw:last-child{border:0}
+.sw input[type=checkbox]{width:20px;height:20px}
+.scale{width:100%;border-collapse:collapse;font-size:13px}
+.scale td{padding:6px 4px;border-bottom:1px solid #ffffff10}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.arch-list{display:flex;flex-direction:column;gap:8px}
+.arch-item{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.arch-item.active{border-color:var(--up);outline:1px solid var(--up)}
+.arch-meta{color:var(--mut);font-size:12px;margin-top:2px;line-height:1.3}
+.arch-actions{display:flex;gap:6px;align-items:center}
+.log-del{background:transparent;border:0;color:var(--mut);font-size:18px;padding:4px 6px;cursor:pointer}
+details>summary{cursor:pointer;list-style:none;font-size:14px;font-weight:600;color:var(--mut);display:flex;justify-content:space-between;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details[open]>summary{margin-bottom:10px}
+nav.tabs{background:var(--nav);border:1px solid var(--border);border-radius:12px;display:grid;grid-template-columns:repeat(4,1fr);padding:3px;gap:3px}
+.tab{background:transparent;border:0;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:600;padding:7px 4px;cursor:pointer;position:relative;border-radius:9px;white-space:nowrap}
+.tab .ico{font-size:14px;line-height:1}
+.tab.active{color:#0b1a2b;background:var(--accent)}
+body.night .tab.active{color:#120000}
+.tab-dot{position:absolute;top:4px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--up);display:none}
+.tab-dot.show{display:block}
+.modal-bg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+.modal-bg.show{display:flex}
+.modal{width:100%;max-width:360px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+.modal h3{margin:0 0 8px;font-size:16px}
+.toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#1f3b57;color:#fff;padding:9px 15px;border-radius:12px;font-size:13px;box-shadow:0 4px 16px #0008;opacity:0;pointer-events:none;transition:opacity .25s;z-index:100;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+body.night .toast{background:#440d0d;color:#ff9b9b;border:1px solid #ff6b6b55}
+</style>
+</head>
+<body data-level="0">
+<div class="shell">
+<header>
+ <div class="hdr-top">
+  <div class="title-grp">
+   <h1>⚓ Baromètre <span class="badge rec" id="sessBadge">EN COURS</span></h1>
+   <div class="by">by <i>Azzura</i> · <span id="sessMeta">Session #1</span></div>
+  </div>
+  <div class="hdr-right">
+   <button class="pill-btn danger" id="endSessionBtn">Fin</button>
+   <button class="pill-btn ok" id="newSessionBtn" style="display:none">Nouvelle</button>
+   <button class="pill-btn" id="nightBtn" title="Mode nuit">🌙</button>
+  </div>
+ </div>
+ <nav class="tabs" aria-label="Sections">
+  <button class="tab active" data-tab="bord"><span class="ico">⚓</span><span>Bord</span></button>
+  <button class="tab" data-tab="courbe"><span class="ico">📈</span><span>Courbe</span></button>
+  <button class="tab" data-tab="archives"><span class="ico">🗂</span><span>Courbes</span><span class="tab-dot" id="archDot"></span></button>
+  <button class="tab" data-tab="reglages"><span class="ico">⚙</span><span>Réglages</span></button>
+ </nav>
+</header>
+<main>
+ <div class="banner" id="banner"><span id="banTxt"></span><small id="banSub"></small><button id="ack">J'ai vu l'alerte</button></div>
+ <div class="view-banner" id="viewBanner">
+  <div><b id="viewTitle">Courbe archivée</b><div class="arch-meta" id="viewSub"></div></div>
+  <button class="btn sm sec" id="backLiveBtn">Direct</button>
+ </div>
+ <section class="view active" id="view-bord">
+  <div class="card hero">
+   <div class="press"><span id="pv">--</span><span id="unitMain"> hPa</span></div>
+   <div class="note" id="age">Aucune mesure</div>
+   <div class="trendrow">
+    <div class="arrow" id="arrow">→</div>
+    <div style="text-align:left"><div class="label" id="lbl">En attente</div><div class="delta" id="dlt">Ajoutez une mesure ou ouvrez Démos</div></div>
+   </div>
+   <div class="note" id="est"></div>
+  </div>
+  <div class="card" id="miniCard" style="cursor:pointer">
+   <h2><span>Aperçu (6 h)</span><span class="arch-meta">Toucher pour agrandir →</span></h2>
+   <canvas id="cvMini"></canvas>
+  </div>
+  <div class="card">
+   <h2><span>Saisie rapide (<span class="u">hPa</span>)</span><span class="arch-meta" id="calQuick"></span></h2>
+   <div class="row"><input type="number" id="manual" inputmode="decimal" step="0.1" placeholder="ex. 1013.2"><button class="btn" id="addBtn">Ajouter</button></div>
+  </div>
+  <div class="card" style="padding:10px 12px">
+   <div class="row" style="justify-content:space-between;gap:10px">
+    <span class="arch-meta" id="src" style="margin:0">Source : saisie manuelle / capteur</span>
+    <button class="btn sec sm" id="quickDemoBtn">Démos</button>
+   </div>
+  </div>
+ </section>
+ <section class="view" id="view-courbe">
+  <div class="card">
+   <h2><span>Barographe</span><span id="chartRangeLbl" class="arch-meta">6 h</span></h2>
+   <div class="chips">
+    <button class="chip" data-r="3">3 h</button><button class="chip on" data-r="6">6 h</button><button class="chip" data-r="12">12 h</button><button class="chip" data-r="24">24 h</button><button class="chip" data-r="72">3 j</button><button class="chip" data-r="168">7 j</button><button class="chip" data-r="0">Tout</button>
+   </div>
+   <canvas id="cvFull"></canvas>
+   <div class="note" id="chartHint" style="text-align:center"></div>
+  </div>
+  <div class="card"><div class="note" style="margin:0;text-align:center">Touchez ou glissez le doigt sur la courbe pour lire l'heure et la pression exacte.</div></div>
+ </section>
+ <section class="view" id="view-archives">
+  <div class="card">
+   <h2><span>Courbes enregistrées</span><span id="archCount" class="arch-meta">0 courbe</span></h2>
+   <div class="arch-list" id="archList"></div>
+  </div>
+  <div class="card" id="demoCard">
+   <h2><span>Démonstration &amp; test</span><span class="arch-meta">Isolée des courbes réelles</span></h2>
+   <div class="note" style="margin:0 0 10px">La démo n'écrase jamais votre courbe ni vos archives.</div>
+   <div class="grid">
+    <button class="btn sec sm" data-demo="stable">Temps stable</button>
+    <button class="btn sec sm" data-demo="slow">Baisse lente</button>
+    <button class="btn sec sm" data-demo="gale">Coup de vent</button>
+    <button class="btn sec sm" data-demo="storm">Tempête</button>
+    <button class="btn sec sm" data-demo="rise">Remontée</button>
+    <button class="btn sec sm" id="exitDemoBtn">Quitter la démo</button>
+   </div>
+  </div>
+ </section>
+ <section class="view" id="view-reglages">
+  <div class="card">
+   <h2><span>Calibrage du capteur</span><span id="calTag" class="arch-meta">0.0</span></h2>
+   <div class="note" style="margin:0 0 10px">Entrez la pression réelle (baromètre de bord, bulletin météo). Les valeurs brutes sont conservées.</div>
+   <div class="row"><input type="number" id="calRef" inputmode="decimal" step="0.1" placeholder="Pression réelle"><button class="btn" id="calBtn">Calibrer</button></div>
+   <div class="note" id="calInfo"></div>
+   <button class="btn sec sm" id="calReset" style="margin-top:8px;width:100%">Retirer le calibrage</button>
+  </div>
+  <div class="card">
+   <h2>Préférences</h2>
+   <label class="sw">Alarme sonore et vibration <input type="checkbox" id="optAlarm" checked></label>
+   <label class="sw">Garder l'écran allumé <input type="checkbox" id="optWake"></label>
+   <label class="sw">Unité de pression <select id="optUnit"><option value="hPa" selected>hPa</option><option value="mmHg">mmHg</option></select></label>
+   <label class="sw"><span>Seuil « Attention » (<span class="u">hPa</span> / 3 h)</span> <input type="number" id="thA" value="2.0" step="0.5" min="1" max="5" style="width:74px;padding:6px;font-size:15px"></label>
+  </div>
+  <div class="card">
+   <details>
+    <summary><span>Échelle d'alerte (3 h, en <span class="u">hPa</span>)</span><span class="arch-meta">Info</span></summary>
+    <table class="scale" id="scaleTbl"></table>
+    <div class="note">Aide à la décision uniquement. Ne remplace pas les bulletins météo marine (VHF, NAVTEX).</div>
+   </details>
+  </div>
+  <div class="card">
+   <details>
+    <summary><span>Sauvegarde externe</span><span class="arch-meta">JSON / CSV</span></summary>
+    <div class="row" style="margin-top:4px;flex-wrap:wrap">
+     <button class="btn sec sm" id="expJsonBtn" style="flex:1">Export JSON</button>
+     <button class="btn sec sm" id="impJsonBtn" style="flex:1">Import JSON</button>
+     <button class="btn sec sm" id="expCsvBtn" style="flex:1">Export CSV</button>
+     <input type="file" id="impFile" accept=".json,application/json" style="display:none">
+    </div>
+   </details>
+   <div style="margin-top:10px"><button class="btn sec danger sm" id="clearBtn" style="width:100%">Effacer la courbe en cours</button></div>
+  </div>
+ </section>
+</main>
+</div>
+<div class="modal-bg" id="endModal">
+ <div class="modal">
+  <h3>Terminer et archiver la courbe</h3>
+  <div class="note" id="endModalInfo" style="margin:0 0 10px"></div>
+  <input type="text" id="endModalName" placeholder="Nom de la courbe">
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+   <button class="btn sec sm" id="endCancelBtn">Annuler</button>
+   <button class="btn sm danger" id="endNoSaveBtn">Arrêter sans archiver</button>
+   <button class="btn sm" id="endSaveBtn">Archiver</button>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const LS_STATE='baro_state_v5', LS_LOG='baro_log_v5', LS_ARCH='baro_arch_v5';
+const H=3600e3, M=60e3, MAX_ENTRIES=3000;
+const $=id=>document.getElementById(id);
+let S={range:6,night:false,alarm:true,wake:false,thA:2.0,offset:0,unit:'hPa',recording:true,sessionId:1,sessionStart:Date.now(),sessionEnd:null,lastSensorT:0};
+let LOG=[], ARCH=[], DEMO=null, VIEW_ARCH_ID=null, CURRENT_TAB='bord', scrubX=null;
+let alerted=0, acked=false, wake=null, sensorActive=false, pendingOpenCapture=true;
+
+function loadAll(){
+  try{
+    const get=k=>JSON.parse(localStorage.getItem(k)||'null');
+    const st=get(LS_STATE); if(st) S=Object.assign(S,st);
+    if(S.unit!=='hPa'&&S.unit!=='mmHg') S.unit='hPa';
+    const lg=get(LS_LOG); if(Array.isArray(lg)) LOG=lg;
+    const ar=get(LS_ARCH); if(Array.isArray(ar)) ARCH=ar;
+    if(!LOG.length && !ARCH.length){
+      const st4=get('baro_state_v4'), lg4=get('baro_log_v4'), ar4=get('baro_arch_v4');
+      if(st4) S=Object.assign(S,st4);
+      if(Array.isArray(lg4)) LOG=lg4;
+      if(Array.isArray(ar4)) ARCH=ar4;
+      if(!LOG.length){
+        const oldLog=get('baro_log_v2');
+        if(Array.isArray(oldLog)&&oldLog.length) LOG=oldLog.map(x=>({id:x.id,t:x.t,pRaw:x.pRaw,src:x.src||'import'}));
+      }
+      if(!LOG.length){
+        const old=get('baro_v1');
+        if(old&&Array.isArray(old.hist)){
+          S.offset=+(old.offset||0); S.unit='hPa'; S.thA=+(old.thA||2.0);
+          LOG=old.hist.filter(x=>!x.d&&x.p>800&&x.p<1100).map((x,i)=>({id:Date.now()+i,t:x.t,pRaw:+(x.p-S.offset).toFixed(2),src:'import'}));
+        }
+      }
+      saveAll();
+    }
+  }catch(e){}
+}
+function saveState(){try{localStorage.setItem(LS_STATE,JSON.stringify(S));}catch(e){}}
+function saveLog(){try{localStorage.setItem(LS_LOG,JSON.stringify(LOG));}catch(e){toast('Stockage plein : supprimez une ancienne courbe');}}
+function saveArch(){try{localStorage.setItem(LS_ARCH,JSON.stringify(ARCH));}catch(e){toast('Stockage plein : supprimez une ancienne courbe');}}
+function saveAll(){saveState();saveLog();saveArch();}
+
+const F=()=>S.unit==='mmHg'?0.750062:1;
+const fmt=p=>(p*F()).toFixed(1);
+const fmtShortDate=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');};
+const fmtTime=t=>{const d=new Date(t);return fmtShortDate(t)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),2500);}
+
+function switchTab(tab){
+  CURRENT_TAB=tab;
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+tab));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  if(tab==='courbe'||tab==='bord') setTimeout(drawAll,20);
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.tab));
+$('miniCard').onclick=()=>switchTab('courbe');
+
+function getViewingArchive(){
+  if(!VIEW_ARCH_ID) return null;
+  return ARCH.find(a=>String(a.id)===String(VIEW_ARCH_ID))||null;
+}
+function activeData(){
+  if(DEMO) return DEMO.map(x=>({t:x.t,p:x.pRaw,src:'demo'}));
+  const ar=getViewingArchive();
+  return (ar?ar.pts:LOG).map(x=>({t:x.t,p:+(x.pRaw+S.offset).toFixed(2),src:x.src}));
+}
+function addSample(pRaw, src='manual', t=Date.now(), force=false){
+  if(!S.recording && !force){toast('Session arrêtée : cliquez sur « Nouvelle » en haut.');return false;}
+  if(!(pRaw>800&&pRaw<1100)) return false;
+  DEMO=null; ACTIVE_DEMO_KIND=null; VIEW_ARCH_ID=null; syncDemoButtons();
+  if(src==='sensor'&&LOG.length){
+    const last=LOG[LOG.length-1];
+    if(last.src==='sensor'&&Math.abs(t-last.t)<60*1000&&!pendingOpenCapture) return false;
+  }
+  LOG.push({id:Date.now()+'_'+Math.random().toString(36).slice(2,6), t, pRaw:+pRaw.toFixed(2), src});
+  LOG.sort((a,b)=>a.t-b.t);
+  if(LOG.length>MAX_ENTRIES) LOG=LOG.slice(LOG.length-MAX_ENTRIES);
+  if(src==='sensor'){S.lastSensorT=t; pendingOpenCapture=false; saveState();}
+  saveLog(); render();
+  return true;
+}
+
+function plug(n){
+  const C=window.Capacitor;
+  if(!C||!(C.isNativePlatform&&C.isNativePlatform())) return null;
+  let P=C.Plugins&&C.Plugins[n];
+  if(!P&&C.registerPlugin){try{P=C.registerPlugin(n);}catch(e){}}
+  return P||null;
+}
+async function startSensor(){
+  const B=plug('CapacitorBarometer');
+  if(!B){$('src').textContent='Source : saisie manuelle (pas de capteur natif)';return;}
+  try{
+    const av=await B.isAvailable();
+    if(!av.isAvailable){$('src').textContent='Ce téléphone n\'a pas de baromètre';return;}
+    try{await B.requestPermissions();}catch(e){}
+    if(!sensorActive){
+      await B.addListener('measurement',ev=>{
+        const now=Date.now(), p=+ev.pressure;
+        if(!(p>800&&p<1100)) return;
+        $('src').textContent='Source : capteur du téléphone (actif)';
+        if(!S.recording) return;
+        if(pendingOpenCapture || (now - S.lastSensorT) >= 5*M){
+          if(addSample(p,'sensor',now,false)) toast('Mesure capteur enregistrée ('+fmt(p+S.offset)+' '+S.unit+')');
+        }
+      });
+      await B.startMeasurementUpdates();
+      sensorActive=true;
+      $('src').textContent='Capteur du téléphone : en attente…';
+    }
+  }catch(e){$('src').textContent='Erreur capteur : '+e;}
+}
+
+function trend(){
+  const h=activeData(); if(h.length<2) return null;
+  const now=h[h.length-1], target=now.t-3*H;
+  let best=null;
+  for(const s of h){ if(s===now) continue; if(!best||Math.abs(s.t-target)<Math.abs(best.t-target)) best=s; }
+  if(best && Math.abs(best.t-target)<=20*M) return {d:now.p-best.p, est:false};
+  const span=now.t-h[0].t;
+  if(span<30*M) return null;
+  const win=h.filter(s=>s.t>=now.t-3*H);
+  const n=win.length; if(n<2) return null;
+  const t0=win[0].t; let sx=0,sy=0,sxy=0,sxx=0;
+  for(const s of win){const x=(s.t-t0)/H;sx+=x;sy+=s.p;sxy+=x*s.p;sxx+=x*x;}
+  const den=n*sxx-sx*sx; if(den===0) return null;
+  return {d:(n*sxy-sx*sy)/den*3, est:true, spanH:span/H};
+}
+function level(d){
+  const a=S.thA;
+  if(d<=-10) return 4; if(d<=-6) return 3; if(d<=-a) return 2; if(d<-1) return 1; if(d<=1) return 0; return -1;
+}
+const NAMES={'-1':'En hausse','0':'Stable','1':'En baisse','2':'ATTENTION','3':'COUP DE VENT','4':'TEMPÊTE'};
+const SUBS={2:'Dégradation du temps probable',3:'Coup de vent probable : réduire la toile, tout assurer',4:'Tempête possible : mesures de sécurité immédiates'};
+
+function renderSession(){
+  const active=!!S.recording;
+  $('sessBadge').textContent=active?'EN COURS':'ARRÊTÉE';
+  $('sessBadge').className='badge '+(active?'rec':'stop');
+  $('endSessionBtn').style.display=active?'inline-block':'none';
+  $('newSessionBtn').style.display=active?'none':'inline-block';
+  $('sessMeta').textContent='#'+S.sessionId+' · '+LOG.length+' pt'+(LOG.length>1?'s':'');
+}
+function renderArchives(){
+  const list=$('archList');
+  $('archCount').textContent=ARCH.length+' courbe'+(ARCH.length>1?'s':'');
+  $('archDot').classList.toggle('show',!!VIEW_ARCH_ID);
+  if(!ARCH.length){
+    list.innerHTML='<div class="note" style="padding:10px;text-align:center">Aucune courbe archivée. Appuyez sur « Fin » en haut pour sauvegarder la courbe en cours.</div>';
+    return;
+  }
+  list.innerHTML=[...ARCH].reverse().map(a=>{
+    const isAct=String(a.id)===String(VIEW_ARCH_ID);
+    const period='Du '+fmtTime(a.startT)+' au '+fmtTime(a.endT);
+    const mm='Min '+fmt(a.minP+S.offset)+' · Max '+fmt(a.maxP+S.offset)+' '+S.unit;
+    return '<div class="arch-item'+(isAct?' active':'')+'">'
+      +'<div style="min-width:0"><div><b>'+esc(a.name)+'</b>'+(isAct?' <span class="badge arch">AFFICHÉE</span>':'')+'</div>'
+      +'<div class="arch-meta">'+period+'<br>'+a.pts.length+' pts · '+mm+'</div></div>'
+      +'<div class="arch-actions">'
+      +'<button class="btn sec sm" data-view="'+esc(a.id)+'">Voir</button>'
+      +'<button class="log-del" data-delarch="'+esc(a.id)+'" title="Supprimer">×</button>'
+      +'</div></div>';
+  }).join('');
+  list.querySelectorAll('[data-view]').forEach(btn=>{
+    btn.onclick=()=>{DEMO=null; VIEW_ARCH_ID=btn.dataset.view; S.range=0; syncChips(); render(); switchTab('courbe');};
+  });
+  list.querySelectorAll('[data-delarch]').forEach(btn=>{
+    btn.onclick=()=>{
+      const id=btn.dataset.delarch;
+      const target=ARCH.find(x=>String(x.id)===String(id));
+      if(!target) return;
+      if(confirm('Supprimer la courbe « '+target.name+' » ?')){
+        ARCH=ARCH.filter(x=>String(x.id)!==String(id));
+        if(String(VIEW_ARCH_ID)===String(id)) VIEW_ARCH_ID=null;
+        saveArch(); render(); toast('Courbe supprimée');
+      }
+    };
+  });
+}
+function render(){
+  renderSession();
+  const ar=getViewingArchive();
+  const vb=$('viewBanner');
+  if(ar&&!DEMO){
+    vb.classList.add('show');
+    $('viewTitle').textContent='Archive : '+ar.name;
+    $('viewSub').textContent=fmtShortDate(ar.startT)+' → '+fmtShortDate(ar.endT)+' ('+ar.pts.length+' pts)';
+  } else if(DEMO){
+    vb.classList.add('show');
+    $('viewTitle').textContent='Mode démonstration';
+    $('viewSub').textContent='Vos courbes réelles sont préservées';
+  } else vb.classList.remove('show');
+
+  const h=activeData(), last=h[h.length-1];
+  $('pv').textContent=last?fmt(last.p):'--';
+  if(last){
+    if(ar&&!DEMO) $('age').textContent='Fin de cette courbe : '+fmtTime(last.t);
+    else{
+      const m=Math.round((Date.now()-last.t)/M);
+      const srcTxt=DEMO?'démo':(last.src==='sensor'?'capteur':'manuel');
+      $('age').textContent=(m>45?'⚠ ':'')+'Dernière mesure ('+srcTxt+') : '+(m<1?'à l\'instant':m<120?'il y a '+m+' min':'il y a '+(m/60).toFixed(1)+' h');
+    }
+  } else $('age').textContent='Aucune mesure';
+
+  const tr=trend();
+  if(!tr){
+    document.body.dataset.level=0;
+    $('lbl').textContent='En attente';
+    $('dlt').textContent=h.length?'Il faut au moins 30 min de mesures':'Ajoutez une mesure ou ouvrez Démos';
+    $('est').textContent='';
+    $('arrow').style.transform='rotate(0deg)';
+    $('banner').classList.remove('show');
+  } else {
+    const lv=level(tr.d);
+    document.body.dataset.level=lv;
+    $('lbl').textContent=NAMES[lv]+(DEMO?' (Démo)':(ar?' (Archive)':''));
+    $('dlt').textContent=(tr.d>0?'+':'')+(tr.d*F()).toFixed(1)+' '+S.unit+' sur 3 h';
+    $('est').textContent=tr.est?'Tendance estimée (sur '+tr.spanH.toFixed(1)+' h)':'';
+    $('arrow').style.transform='rotate('+Math.max(-75,Math.min(75,-tr.d*15))+'deg)';
+    if(!DEMO&&!ar) alertLogic(lv); else $('banner').classList.remove('show');
+  }
+  renderArchives();
+  drawAll();
+}
+function alertLogic(lv){
+  const b=$('banner');
+  if(lv>=2){
+    if(lv>alerted){alerted=lv;acked=false;fire();}
+    $('banTxt').textContent='⚠ '+NAMES[lv];
+    $('banSub').textContent=SUBS[lv];
+    b.classList.toggle('show',!acked);
+  } else {
+    b.classList.remove('show');
+    if(lv<=0){alerted=0;acked=false;}
+  }
+}
+let actx=null;
+function audioCtx(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}return actx;}
+document.addEventListener('click',audioCtx,{once:true});
+document.addEventListener('touchstart',audioCtx,{once:true});
+function fire(){
+  if(!S.alarm) return;
+  try{const K=plug('AzzuraBord');if(K)K.vibrate();else if(navigator.vibrate)navigator.vibrate([400,200,400,200,400]);}catch(e){}
+  try{
+    const ctx=audioCtx(); if(!ctx) return;
+    for(let i=0;i<3;i++){
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
+      const t=ctx.currentTime+i*0.5;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.3,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.28);
+      o.start(t);o.stop(t+0.3);
+    }
+  }catch(e){}
+}
+
+function drawCanvas(cv, rangeH, isInteractive){
+  const r=cv.getBoundingClientRect(); if(r.width<10||r.height<10) return;
+  const dpr=window.devicePixelRatio||1;
+  cv.width=Math.max(1,r.width*dpr); cv.height=Math.max(1,r.height*dpr);
+  const c=cv.getContext('2d'); c.scale(dpr,dpr);
+  const W=r.width, Ht=r.height, L=isInteractive?46:38, R=10, T=10, B=isInteractive?26:20;
+  const css=getComputedStyle(document.body);
+  const acc=css.getPropertyValue('--accent').trim(), mut=css.getPropertyValue('--mut').trim(), txt=css.getPropertyValue('--txt').trim();
+  c.clearRect(0,0,W,Ht);
+  const none=m=>{c.fillStyle=mut;c.font='13px sans-serif';c.textAlign='center';c.fillText(m,W/2,Ht/2);};
+  const data=activeData();
+  if(data.length<2){none('Pas encore assez de données');if(isInteractive)$('chartHint').textContent='';return;}
+  const ar=getViewingArchive();
+  const maxT=ar&&!DEMO ? data[data.length-1].t : Math.max(Date.now(),data[data.length-1].t);
+  let t0 = rangeH===0 ? data[0].t : maxT - rangeH*H;
+  if(rangeH===0 && maxT-t0 < 1*H) t0 = maxT - 1*H;
+  const pts=data.filter(s=>s.t>=t0).map(s=>({t:s.t,p:s.p*F()}));
+  if(pts.length<2){none('Pas assez de points sur cette durée');if(isInteractive)$('chartHint').textContent='Essayez « Tout » ou une durée plus longue.';return;}
+  let mn=Math.min(...pts.map(s=>s.p)), mx=Math.max(...pts.map(s=>s.p));
+  if(mx-mn<4*F()){const m=(mx+mn)/2;mn=m-2*F();mx=m+2*F();}
+  const pad=(mx-mn)*0.12; mn-=pad; mx+=pad;
+  const spanMs=Math.max(1,maxT-t0);
+  const X=t=>L+(t-t0)/spanMs*(W-L-R), Y=p=>T+(mx-p)/(mx-mn)*(Ht-T-B);
+  const x3=X(maxT-3*H);
+  if(x3<W-R){c.fillStyle=acc+'22';c.fillRect(Math.max(x3,L),T,W-R-Math.max(x3,L),Ht-T-B);}
+  c.strokeStyle=mut+'44';c.fillStyle=mut;c.font='10px sans-serif';c.lineWidth=1;
+  const step=(mx-mn)>12?4:(mx-mn)>6?2:1;
+  c.textAlign='right';
+  for(let v=Math.ceil(mn/step)*step;v<=mx;v+=step){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-R,Y(v));c.stroke();c.fillText(v.toFixed(0),L-5,Y(v)+3);}
+  c.textAlign='center';
+  const ticks=isInteractive?5:3;
+  for(let i=0;i<=ticks;i++){
+    const t=t0+(spanMs*i/ticks), d=new Date(t);
+    c.fillText(spanMs>30*H?fmtShortDate(t):(String(d.getHours()).padStart(2,'0')+'h'),X(t),Ht-5);
+  }
+  c.strokeStyle=acc;c.lineWidth=isInteractive?2.5:2;c.lineJoin='round';c.beginPath();
+  pts.forEach((s,i)=>i?c.lineTo(X(s.t),Y(s.p)):c.moveTo(X(s.t),Y(s.p)));c.stroke();
+  const e=pts[pts.length-1];c.fillStyle=acc;c.beginPath();c.arc(X(e.t),Y(e.p),isInteractive?4.5:3.5,0,7);c.fill();
+  if(isInteractive){
+    if(scrubX!==null){
+      const px=Math.max(L,Math.min(W-R,scrubX));
+      const targetT=t0+((px-L)/(W-L-R))*spanMs;
+      let best=pts[0];
+      for(const s of pts){if(Math.abs(s.t-targetT)<Math.abs(best.t-targetT))best=s;}
+      const bx=X(best.t), by=Y(best.p);
+      c.strokeStyle=txt+'88';c.setLineDash([4,4]);c.beginPath();c.moveTo(bx,T);c.lineTo(bx,Ht-B);c.stroke();c.setLineDash([]);
+      c.fillStyle=txt;c.beginPath();c.arc(bx,by,5.5,0,7);c.fill();
+      $('chartHint').innerHTML='<b>'+fmtTime(best.t)+'</b> · '+best.p.toFixed(1)+' '+S.unit;
+    } else $('chartHint').textContent='Min '+mn.toFixed(1)+' · Max '+mx.toFixed(1)+' '+S.unit+' · '+pts.length+' pts';
+  }
+}
+function drawAll(){drawCanvas($('cvMini'),6,false);drawCanvas($('cvFull'),S.range,true);}
+
+const cvFull=$('cvFull');
+const handleScrub=ev=>{
+  const r=cvFull.getBoundingClientRect();
+  scrubX=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;
+  drawCanvas(cvFull,S.range,true);
+};
+cvFull.addEventListener('pointerdown',handleScrub);
+cvFull.addEventListener('pointermove',ev=>{if(ev.buttons===1||ev.pointerType==='touch')handleScrub(ev);});
+cvFull.addEventListener('pointerup',()=>{scrubX=null;drawCanvas(cvFull,S.range,true);});
+cvFull.addEventListener('pointerleave',()=>{scrubX=null;drawCanvas(cvFull,S.range,true);});
+
+$('endSessionBtn').onclick=()=>{
+  const ok=LOG.length>=2;
+  $('endModalName').value=ok?('Courbe '+fmtShortDate(LOG[0].t)+' → '+fmtShortDate(LOG[LOG.length-1].t)):('Session #'+S.sessionId);
+  $('endModalInfo').textContent=ok?(LOG.length+' point(s) du '+fmtTime(LOG[0].t)+' au '+fmtTime(LOG[LOG.length-1].t)+'.'):'Moins de 2 points : la courbe ne sera pas archivée.';
+  $('endSaveBtn').style.display=ok?'inline-block':'none';
+  $('endModal').classList.add('show');
+};
+$('endCancelBtn').onclick=()=>$('endModal').classList.remove('show');
+$('endNoSaveBtn').onclick=()=>{
+  S.recording=false; S.sessionEnd=Date.now(); saveState();
+  $('endModal').classList.remove('show'); render(); toast('Enregistrement arrêté.');
+};
+$('endSaveBtn').onclick=()=>{
+  if(LOG.length>=2){
+    const ps=LOG.map(x=>x.pRaw);
+    const name=$('endModalName').value.trim()||('Courbe '+fmtShortDate(LOG[0].t));
+    ARCH.push({id:Date.now()+'_'+Math.random().toString(36).slice(2,5),name,startT:LOG[0].t,endT:LOG[LOG.length-1].t,minP:Math.min(...ps),maxP:Math.max(...ps),pts:LOG.map(x=>({t:x.t,pRaw:x.pRaw,src:x.src}))});
+    saveArch();
+    toast('Courbe « '+name+' » archivée.');
+  }
+  S.recording=false; S.sessionEnd=Date.now(); saveState();
+  $('endModal').classList.remove('show'); render();
+};
+$('newSessionBtn').onclick=()=>{
+  S.sessionId=(+S.sessionId||1)+1; S.sessionStart=Date.now(); S.sessionEnd=null; S.recording=true;
+  LOG=[]; VIEW_ARCH_ID=null; DEMO=null; pendingOpenCapture=true; alerted=0; acked=false;
+  saveAll(); render(); toast('Nouvelle courbe #'+S.sessionId+' démarrée.');
+};
+$('backLiveBtn').onclick=()=>{VIEW_ARCH_ID=null; DEMO=null; ACTIVE_DEMO_KIND=null; S.range=6; syncDemoButtons(); syncChips(); render();};
+
+function demo(kind){
+  const k=i=>Math.max(0,i-36);
+  const profiles={stable:i=>1016+Math.sin(i/9)*0.3, slow:i=>1018-k(i)*0.042, gale:i=>1015-k(i)*0.2, storm:i=>1012-k(i)*0.31, rise:i=>1004+k(i)*0.11};
+  const f=profiles[kind], n=72, now=Date.now();
+  DEMO=[];
+  for(let i=0;i<=n;i++) DEMO.push({t:now-(n-i)*5*M,pRaw:+(f(i)+(Math.random()-.5)*0.1).toFixed(1)});
+  VIEW_ARCH_ID=null; render(); switchTab('courbe'); toast('Démo « '+kind+' » activée');
+}
+let ACTIVE_DEMO_KIND=null;
+function syncDemoButtons(){document.querySelectorAll('[data-demo]').forEach(b=>b.classList.toggle('on',!!DEMO&&b.dataset.demo===ACTIVE_DEMO_KIND));}
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{ACTIVE_DEMO_KIND=b.dataset.demo;demo(b.dataset.demo);syncDemoButtons();});
+$('exitDemoBtn').onclick=()=>{DEMO=null;ACTIVE_DEMO_KIND=null;syncDemoButtons();render();toast('Retour aux données réelles');};
+$('quickDemoBtn').onclick=()=>{switchTab('archives');$('demoCard').scrollIntoView({behavior:'smooth',block:'nearest'});};
+
+function downloadFile(name,content,type){
+  const blob=new Blob([content],{type}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('expJsonBtn').onclick=()=>{
+  downloadFile('barometre_courbes.json',JSON.stringify({app:'Barometre_Azzura',version:5,exportedAt:new Date().toISOString(),state:S,log:LOG,archives:ARCH},null,2),'application/json');
+  toast('JSON exporté');
+};
+$('expCsvBtn').onclick=()=>{
+  const pts=activeData(); if(!pts.length){toast('Aucune donnée');return;}
+  const rows=['date_iso;source;pression_'+S.unit];
+  pts.forEach(x=>rows.push([new Date(x.t).toISOString(),x.src,fmt(x.p)].join(';')));
+  downloadFile('barometre_courbe.csv',rows.join('\n'),'text/csv;charset=utf-8');
+  toast('CSV exporté');
+};
+$('impJsonBtn').onclick=()=>$('impFile').click();
+$('impFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result); let added=0;
+      if(Array.isArray(data.archives)){
+        const ids=new Set(ARCH.map(a=>String(a.id)));
+        data.archives.forEach(a=>{if(a&&a.pts&&!ids.has(String(a.id))){ARCH.push(a);added++;}});
+        saveArch();
+      }
+      if(Array.isArray(data.log)&&data.log.length&&!LOG.length){LOG=data.log;saveLog();}
+      render(); toast('Import réussi ('+added+' courbe(s))');
+    }catch(err){toast('Échec import : '+err.message);}
+    e.target.value='';
+  };
+  r.readAsText(f);
+};
+
+$('addBtn').onclick=()=>{
+  const v=parseFloat($('manual').value.replace(',','.'))/F();
+  if(!(v>870&&v<1090)){toast('Valeur hors limites ('+fmt(870)+' à '+fmt(1090)+' '+S.unit+')');return;}
+  if(addSample(v-S.offset,'manual')){$('manual').value='';toast('Mesure ajoutée');}
+};
+$('ack').onclick=()=>{acked=true;$('banner').classList.remove('show');};
+$('clearBtn').onclick=()=>{
+  if(confirm('Effacer la courbe en cours ? (Vos courbes archivées restent conservées.)')){LOG=[]; alerted=0; acked=false; saveLog(); render(); toast('Courbe effacée');}
+};
+const rangeLabels={3:'3 h',6:'6 h',12:'12 h',24:'24 h',72:'3 j',168:'7 j',0:'Tout'};
+function syncChips(){
+  document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',+b.dataset.r===S.range));
+  $('chartRangeLbl').textContent=rangeLabels[S.range]||(S.range+' h');
+}
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.range=+b.dataset.r;saveState();syncChips();drawAll();});
+$('nightBtn').onclick=()=>{S.night=!S.night;saveState();applyNight();};
+function applyNight(){document.body.classList.toggle('night',S.night);$('nightBtn').textContent=S.night?'☀':'🌙';drawAll();}
+$('optAlarm').onchange=e=>{S.alarm=e.target.checked;saveState();};
+$('thA').onchange=e=>{
+  const v=(parseFloat(e.target.value)||2)/F();
+  S.thA=Math.max(1,Math.min(5,+v.toFixed(2))); saveState(); applyUnit(); render();
+};
+$('optUnit').onchange=e=>{S.unit=e.target.value;saveState();applyUnit();calInfo();render();};
+async function setWake(on){
+  try{
+    const K=plug('AzzuraBord');
+    if(K){if(on)await K.keepAwake();else await K.allowSleep();return true;}
+    if(on){if(!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null;});}}
+    else if(wake){await wake.release();wake=null;}
+    return true;
+  }catch(err){return false;}
+}
+$('optWake').onchange=async e=>{
+  S.wake=e.target.checked; saveState();
+  if(!(await setWake(S.wake))){toast('Maintien écran non disponible');e.target.checked=false;S.wake=false;saveState();}
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S.recording)pendingOpenCapture=true;render();if(S.wake)setWake(true);}});
+
+function applyUnit(){
+  document.querySelectorAll('.u').forEach(e=>e.textContent=S.unit);
+  $('unitMain').textContent=' '+S.unit; $('optUnit').value=S.unit;
+  $('thA').min=F().toFixed(1); $('thA').max=(5*F()).toFixed(1); $('thA').value=(S.thA*F()).toFixed(1);
+  $('manual').placeholder='ex. '+fmt(1013.25); $('calRef').placeholder='Pression réelle ('+S.unit+')';
+  const d=x=>(x*F()).toFixed(1).replace('.',',');
+  const rows=[['var(--up)','Plus de +'+d(1),'En hausse'],['var(--ok)','−'+d(1)+' à +'+d(1),'Stable'],['var(--warn)','−'+d(1)+' à −'+d(S.thA),'En baisse'],['var(--warn)','−'+d(S.thA)+' ou moins','Attention : dégradation'],['var(--gale)','−'+d(6)+' ou moins','Coup de vent probable'],['var(--storm)','−'+d(10)+' ou moins','Tempête possible']];
+  $('scaleTbl').innerHTML=rows.map(r=>'<tr><td><span class="dot" style="background:'+r[0]+'"></span>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('');
+}
+function calInfo(){
+  const v=(S.offset>0?'+':'')+(S.offset*F()).toFixed(1);
+  $('calInfo').textContent=S.offset?('Correction : '+v+' '+S.unit):'Aucune correction active';
+  $('calTag').textContent=S.offset?(v+' '+S.unit):'0.0';
+  $('calQuick').textContent=S.offset?('Corr. '+v):'';
+}
+$('calBtn').onclick=()=>{
+  const ref=parseFloat($('calRef').value.replace(',','.'))/F();
+  if(!(ref>870&&ref<1090)){toast('Valeur hors limites ('+fmt(870)+' à '+fmt(1090)+' '+S.unit+')');return;}
+  const last=LOG[LOG.length-1];
+  if(!last){toast('Aucune mesure réelle à calibrer');return;}
+  S.offset=+(ref-last.pRaw).toFixed(2); saveState(); calInfo(); render(); $('calRef').value='';
+  toast('Calibrage appliqué');
+};
+$('calReset').onclick=()=>{S.offset=0;saveState();calInfo();render();toast('Calibrage retiré');};
+window.addEventListener('resize',drawAll);
+
+loadAll();
+$('optAlarm').checked=S.alarm; $('optWake').checked=!!S.wake; if(S.wake) setWake(true);
+syncChips(); applyNight(); applyUnit(); calInfo(); render();
+startSensor();
+setInterval(render,60*1000);
+</script>
+<script>
+/* Analyse de courbe - Baromètre à bord. À charger juste avant </body> */
+(function(){
+const st=document.createElement('style');
+st.textContent='#cvFull{height:340px}.an{width:100%;border-collapse:collapse;font-size:14px}.an td{padding:6px 4px;border-bottom:1px solid var(--border)}.an td+td{text-align:right;font-weight:600}';
+document.head.appendChild(st);
+const card=document.createElement('div');
+card.className='card';
+card.innerHTML='<label class="sw" style="padding-top:0">Lisser la courbe (gomme les pics) <input type="checkbox" id="optSmooth" checked></label><h2 style="margin-top:10px">Analyse de la période affichée</h2><div id="analysis"></div>';
+document.getElementById('view-courbe').appendChild(card);
+
+/* Moyenne glissante sur une durée proportionnelle à la période */
+function smooth(a){
+  if(a.length<3) return a;
+  const half=Math.max(15*M,(a[a.length-1].t-a[0].t)/48);
+  let i=0,j=0,sum=0;
+  return a.map(s=>{
+    while(j<a.length&&a[j].t<=s.t+half) sum+=a[j++].p;
+    while(a[i].t<s.t-half) sum-=a[i++].p;
+    return Object.assign({},s,{p:sum/(j-i)});
+  });
+}
+function analyse(data){
+  const el=$('analysis');
+  const end=data.length?((VIEW_ARCH_ID&&!DEMO)?data[data.length-1].t:Math.max(Date.now(),data[data.length-1].t)):0;
+  const pts=data.filter(s=>!S.range||s.t>=end-S.range*H).map(s=>({t:s.t,p:s.p*F()}));
+  if(pts.length<2){el.innerHTML='<div class="note">Pas assez de mesures sur cette durée.</div>';return null;}
+  const u=' '+S.unit, sg=x=>(x>0?'+':'')+x.toFixed(1);
+  const a=pts[0], z=pts[pts.length-1], hrs=(z.t-a.t)/H, d=z.p-a.p;
+  let lo=a, hi=a, i=0, drop=null;
+  for(const s of pts){
+    if(s.p<lo.p) lo=s;
+    if(s.p>hi.p) hi=s;
+    while(pts[i].t<s.t-3.2*H) i++;
+    if(s.t-pts[i].t>=2.5*H){const v=s.p-pts[i].p; if(!drop||v<drop.v) drop={v:v,t:s.t};}
+  }
+  const row=(k,v)=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>';
+  let h='<div class="label">'+(Math.abs(d)<=F()?'Début et fin proches':d<0?'En baisse sur la période':'En hausse sur la période')+'</div><table class="an">'
+   +row('Durée',hrs.toFixed(1)+' h')
+   +row('Début → fin',a.p.toFixed(1)+' → '+z.p.toFixed(1)+u)
+   +row('Variation',sg(d)+u)
+   +row('Minimum ('+fmtTime(lo.t)+')',lo.p.toFixed(1)+u)
+   +row('Maximum ('+fmtTime(hi.t)+')',hi.p.toFixed(1)+u)
+   +(drop&&drop.v<0?row('Plus forte baisse sur 3 h (fin '+fmtTime(drop.t)+')',sg(drop.v)+u):'')
+   +'</table>';
+  const step=hrs<=12?1:hrs<=36?3:hrs<=72?6:24;
+  let prev=a, next=a.t+step*H, rows='';
+  pts.forEach((s,k)=>{
+    if(k&&(s.t>=next||k===pts.length-1)){
+      const v=s.p-prev.p;
+      rows+=row(fmtTime(s.t),s.p.toFixed(1)+' &nbsp;'+(v<-0.3*F()?'↘':v>0.3*F()?'↗':'→')+' '+sg(v));
+      prev=s; next=s.t+step*H;
+    }
+  });
+  /* Tendance à la fin, déroulé et repères */
+  const marks=[{s:hi,l:'Max',c:'--up'},{s:lo,l:'Min',c:'--txt'}];
+  const seuils=[[S.thA,'Attention','--warn'],[6,'Coup de vent','--gale'],[10,'Tempête','--storm']];
+  const phases=[];
+  let j=0, n=0, last=null;
+  for(const s of pts){
+    while(pts[j].t<s.t-3*H) j++;
+    const dt=(s.t-pts[j].t)/H;
+    if(dt<1) continue;
+    const v=(s.p-pts[j].p)/dt*3/F();
+    last=v;
+    while(n<3&&dt>=2.5&&v<=-seuils[n][0]){marks.push({s:s,l:seuils[n][1],c:seuils[n][2]});n++;}
+    const k=v<-1?'Baisse':v>1?'Hausse':'Stable';
+    const ph=phases[phases.length-1];
+    if(ph&&ph.k===k) ph.b=s; else phases.push({k:k,a:ph?ph.b:pts[0],b:s});
+  }
+  if(last!==null){
+    h='<div class="note">Tendance à la fin de la courbe</div><div class="label">'+NAMES[level(last)]+' ('+sg(last*F())+u+' sur 3 h)</div>'
+     +'<div class="note" style="margin:10px 0 0">Déroulé</div><table class="an">'
+     +phases.filter(x=>x.b.t-x.a.t>=H/2).map(x=>row(x.k+' de '+fmtTime(x.a.t)+' à '+fmtTime(x.b.t),sg(x.b.p-x.a.p)+u)).join('')
+     +'</table><div class="note" style="margin-top:10px">Chiffres</div>'+h;
+  }
+  if(n) h+=marks.slice(2).map(m=>'<div class="note">Seuil « '+m.l+' » franchi le '+fmtTime(m.s.t)+'</div>').join('');
+  el.innerHTML=h+'<div class="note" style="margin-top:12px">Évolution par tranche d’environ '+step+' h</div><table class="an">'+rows+'</table>';
+  return {pts:pts,marks:marks,end:end};
+}
+
+/* Repères dessinés sur la grande courbe (mêmes marges et échelle que l'appli) */
+function reperes(cv,range,r){
+  const box=cv.getBoundingClientRect();
+  if(box.width<10||!r) return;
+  const c=cv.getContext('2d'), css=getComputedStyle(document.body), pts=r.pts;
+  const W=box.width, Ht=box.height, L=46, R=10, T=10, B=26;
+  let mn=Math.min(...pts.map(s=>s.p)), mx=Math.max(...pts.map(s=>s.p));
+  if(mx-mn<4*F()){const m=(mx+mn)/2;mn=m-2*F();mx=m+2*F();}
+  const pad=(mx-mn)*0.12; mn-=pad; mx+=pad;
+  let t0=range?r.end-range*H:pts[0].t;
+  if(!range&&r.end-t0<H) t0=r.end-H;
+  c.font='bold 11px sans-serif'; c.textAlign='center';
+  r.marks.forEach((m,i)=>{
+    const x=L+(m.s.t-t0)/Math.max(1,r.end-t0)*(W-L-R), y=T+(mx-m.s.p)/(mx-mn)*(Ht-T-B);
+    const col=css.getPropertyValue(m.c).trim();
+    c.fillStyle=col; c.beginPath(); c.arc(x,y,5,0,7); c.fill();
+    const w=c.measureText(m.l).width/2;
+    c.fillText(m.l,Math.max(L+w,Math.min(W-R-w,x)),Math.max(T+9,Math.min(Ht-B-3,y+(i===1?18:-10))));
+  });
+}
+
+/* Courbe lissée + analyse */
+const draw0=drawCanvas;
+drawCanvas=function(cv,range,inter){
+  const data0=activeData, raw=data0(), shown=S.smooth!==false?smooth(raw):raw;
+  activeData=()=>shown;
+  try{draw0(cv,range,inter);}finally{activeData=data0;}
+  if(inter) reperes(cv,range,analyse(shown));
+};
+
+/* Correctif : une mesure capteur ne ferme plus l'archive ou la démo */
+const add0=addSample;
+addSample=function(p,src,t,force){
+  const d=DEMO, v=VIEW_ARCH_ID, k=ACTIVE_DEMO_KIND;
+  const ok=add0(p,src,t,force);
+  if(ok&&src==='sensor'&&(d||v)){DEMO=d; VIEW_ARCH_ID=v; ACTIVE_DEMO_KIND=k; syncDemoButtons(); render();}
+  return ok;
+};
+/* L'alerte reste surveillée pendant la consultation */
+const render0=render;
+render=function(){
+  render0();
+  if(!DEMO&&!VIEW_ARCH_ID) return;
+  const d=DEMO, v=VIEW_ARCH_ID;
+  DEMO=null; VIEW_ARCH_ID=null;
+  const tr=trend();
+  DEMO=d; VIEW_ARCH_ID=v;
+  if(tr) alertLogic(level(tr.d));
+};
+
+const opt=$('optSmooth');
+opt.checked=S.smooth!==false;
+opt.onchange=()=>{S.smooth=opt.checked;saveState();drawAll();};
+render();
+})();
+</script>
+</body>
+</html>
